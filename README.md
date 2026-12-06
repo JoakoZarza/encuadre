@@ -10,6 +10,7 @@ Elegís tamaño de plano, ángulo, lente, apertura, foco, movimiento, luz y form
 
 - Vista del plano con encuadre, compresión del lente y desenfoque calculados con óptica de lente fino (sensor full frame), no a ojo.
 - Regla de la zona nítida: dónde empieza y termina lo que queda enfocado.
+- Modo **Manual pro**: perillas para altura de cámara, distancia a la persona, distancia del fondo, lente libre (12–300 mm) y apertura en tercios (f/1.2–f/22). La app te dice qué plano y ángulo resultan, y el prompt suma las medidas exactas.
 - Presets: retrato de cine, entrevista, vlog, paisaje épico, tensión, revelación, poder, vértigo.
 - Exportar en texto o JSON con un toque.
 - Glosario en criollo de todos los términos.

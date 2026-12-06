@@ -25,3 +25,22 @@ test("JSON export parses and carries the scene", () => {
 test("every preset builds without throwing", () => {
   for (const preset of PRESETS) buildPrompt({ ...DEFAULT_CONFIG, ...preset.config });
 });
+
+test("manual pro puts exact placement in the prompt and JSON", () => {
+  const c = { ...DEFAULT_CONFIG, pro: true, lens: 40, aperture: 2.2, camHeight: 3, distance: 2.5, background: 20 };
+  const p = buildPrompt(c);
+  assert.match(p.en, /40mm lens at f\/2\.2/);
+  assert.match(p.en, /3 m above the ground, tilted \d+° down, 2\.5 m from the subject/);
+  assert.match(p.en, /^High-angle|high-angle/i);
+  const j = JSON.parse(p.json);
+  assert.equal(j.camera.camera_height_m, 3);
+  assert.equal(j.camera.background_distance_behind_subject_m, 20);
+  assert.equal(j.camera.mode, "manual");
+});
+
+test("manual pro: farther camera reads as a wider shot", () => {
+  const near = buildPrompt({ ...DEFAULT_CONFIG, pro: true, lens: 50, distance: 1 });
+  const far = buildPrompt({ ...DEFAULT_CONFIG, pro: true, lens: 50, distance: 8 });
+  assert.match(near.en, /close-up/i);
+  assert.match(far.en, /wide shot|full shot/i);
+});

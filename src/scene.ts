@@ -1,8 +1,8 @@
 import { blurDiskMm, depthOfField, distanceForFraming, type Dof } from "./optics.ts";
-import { ANGLES, ASPECTS, SHOTS, byId, type Config } from "./data.ts";
+import { ANGLES, ASPECTS, SHOTS, angleForTilt, byId, shotForHeight, type Angle, type Config, type Shot } from "./data.ts";
 
 export const SUBJECT_HEIGHT = 1.75;
-const BG_GAP = 6; // metres from subject to the row of lamps behind
+export const BG_GAP = 6; // metres from subject to the row of lamps behind
 const FAR_GAP = 250; // skyline
 
 export type Plane = {
@@ -23,6 +23,12 @@ export type Geometry = {
   planes: Plane[];
   dutch: number;
   subjectX: number;
+  camY: number; // camera height above the floor, metres
+  centerY: number; // height the camera aims at on the subject plane
+  tilt: number; // degrees, positive looking down
+  bgGap: number; // subject to background, metres
+  shot: Shot; // chosen, or in Manual pro the one the framing reads as
+  angle: Angle;
 };
 
 export function sensorHeightFor(ratio: number): number {
@@ -30,27 +36,45 @@ export function sensorHeightFor(ratio: number): number {
 }
 
 export function geometry(c: Config): Geometry {
-  const shot = byId(SHOTS, c.shot);
-  const angle = byId(ANGLES, c.angle);
   const ratio = byId(ASPECTS, c.aspect).ratio;
   const sensorH = sensorHeightFor(ratio);
-
-  let frameH = shot.heightM;
-  let s = distanceForFraming(c.lens, frameH, sensorH);
   const minFocus = 0.2;
-  if (s < minFocus) {
-    s = minFocus;
+
+  let shot: Shot;
+  let frameH: number;
+  let s: number;
+  let camY: number;
+  let centerY: number;
+  let bgGap = BG_GAP;
+
+  if (c.pro) {
+    // Manual pro: distance and height are given, the framing follows from the lens.
+    s = Math.max(minFocus, c.distance);
     frameH = (s * sensorH) / c.lens;
+    shot = shotForHeight(frameH);
+    centerY = shot.bottomM + (shot.heightM - frameH) / 2 + frameH / 2;
+    camY = c.camHeight;
+    bgGap = Math.max(0.1, c.background);
+  } else {
+    shot = byId(SHOTS, c.shot);
+    const angle = byId(ANGLES, c.angle);
+    frameH = shot.heightM;
+    s = distanceForFraming(c.lens, frameH, sensorH);
+    if (s < minFocus) {
+      s = minFocus;
+      frameH = (s * sensorH) / c.lens;
+    }
+    const bottom = shot.bottomM + (shot.heightM - frameH) / 2;
+    centerY = bottom + frameH / 2;
+    const lift = Math.max(0.8, frameH);
+    camY = angle.camOffset > 0 ? centerY + lift : angle.camOffset < 0 ? Math.max(0.15, centerY - lift) : centerY;
   }
   const frameW = frameH * ratio;
-  const bottom = shot.bottomM + (shot.heightM - frameH) / 2;
-  const centerY = bottom + frameH / 2;
-
-  const lift = Math.max(0.8, frameH);
-  const camY = angle.camOffset > 0 ? centerY + lift : angle.camOffset < 0 ? Math.max(0.15, centerY - lift) : centerY;
+  const tilt = (Math.atan2(camY - centerY, s) * 180) / Math.PI;
+  const angle = c.pro ? angleForTilt(tilt, c.angle === "dutch") : byId(ANGLES, c.angle);
 
   const fgDistance = Math.max(0.15, s * 0.45);
-  const midDistance = s + BG_GAP;
+  const midDistance = s + bgGap;
   const farDistance = s + FAR_GAP;
 
   const focusDistance = c.focus === "background" ? midDistance : c.focus === "foreground" ? fgDistance : s;
@@ -83,6 +107,12 @@ export function geometry(c: Config): Geometry {
     planes,
     dutch: angle.dutch ?? 0,
     subjectX: shot.centered ? 0 : -frameW / 6,
+    camY,
+    centerY,
+    tilt,
+    bgGap,
+    shot,
+    angle,
   };
 }
 

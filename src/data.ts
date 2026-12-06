@@ -48,6 +48,16 @@ export const LENSES: Lens[] = [
 
 export const APERTURES = [1.4, 1.8, 2.8, 4, 5.6, 8, 11, 16];
 
+// Manual pro: third stops, a wider range.
+export const PRO_APERTURES = [1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.5, 2.8, 3.2, 3.5, 4, 4.5, 5, 5.6, 6.3, 7.1, 8, 9, 10, 11, 13, 14, 16, 18, 20, 22];
+
+export const PRO_LIMITS = {
+  lens: [12, 300],
+  height: [0.1, 12],
+  distance: [0.3, 120],
+  background: [0.3, 300],
+} as const;
+
 export const apertureHint = (n: number) =>
   n <= 2
     ? "Muy abierto: entra mucha luz y el fondo se derrite."
@@ -110,6 +120,11 @@ export type Config = {
   aspect: string;
   foreground: boolean;
   scene: string;
+  // Manual pro: the camera is placed by hand instead of derived from shot size and angle.
+  pro: boolean;
+  camHeight: number; // metres above the floor
+  distance: number; // camera to subject, metres
+  background: number; // subject to background, metres
 };
 
 export const DEFAULT_CONFIG: Config = {
@@ -123,6 +138,10 @@ export const DEFAULT_CONFIG: Config = {
   aspect: "16:9",
   foreground: false,
   scene: "",
+  pro: false,
+  camHeight: 1.63,
+  distance: 1.2,
+  background: 6,
 };
 
 export type Preset = { id: string; name: string; note: string; config: Partial<Config> };
@@ -141,4 +160,19 @@ export const PRESETS: Preset[] = [
 export const byId = <T extends { id: string }>(list: T[], id: string): T =>
   list.find((o) => o.id === id) ?? list[0];
 
-export const lensFor = (mm: number): Lens => LENSES.find((l) => l.mm === mm) ?? LENSES[3];
+// Nearest catalogued lens. Manual pro allows any focal length, so a lens between
+// two entries borrows the closer one's description and gets a generic prompt.
+export const lensFor = (mm: number): Lens => {
+  const exact = LENSES.find((l) => l.mm === mm);
+  if (exact) return exact;
+  const near = LENSES.reduce((a, b) => (Math.abs(Math.log(b.mm / mm)) < Math.abs(Math.log(a.mm / mm)) ? b : a));
+  return { ...near, mm, promptEn: `${mm}mm lens`, promptEs: `lente de ${mm} mm` };
+};
+
+// Shot size that matches a frame height at the subject plane (closest on a log scale).
+export const shotForHeight = (h: number): Shot =>
+  SHOTS.reduce((a, b) => (Math.abs(Math.log(b.heightM / h)) < Math.abs(Math.log(a.heightM / h)) ? b : a));
+
+// Camera tilt (degrees, positive looking down) to the angle it reads as.
+export const angleForTilt = (deg: number, dutch: boolean): Angle =>
+  dutch ? ANGLES[3] : deg > 8 ? ANGLES[1] : deg < -8 ? ANGLES[2] : ANGLES[0];

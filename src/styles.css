@@ -213,6 +213,46 @@ button {
   color: var(--paper);
 }
 
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: var(--rule);
+}
+
+.modes button {
+  border: 0;
+  background: var(--paper);
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+
+.modes button:hover {
+  color: var(--ink);
+}
+
+.modes button[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.pro-readout {
+  margin: 0;
+  padding: 10px 12px;
+  background: #f2f5fa;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.pro-readout b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .presets {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -774,6 +814,17 @@ textarea::placeholder {
     grid-column: 2;
     position: static;
   }
+  /* Two columns: the settings scroll on their own so the preview never leaves the screen. */
+  .col.controls {
+    position: sticky;
+    top: calc(var(--cell) * 3);
+    max-height: calc(100vh - var(--cell) * 4);
+    max-height: calc(100dvh - var(--cell) * 4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 8px;
+  }
   .col.view {
     position: static;
   }
@@ -820,6 +871,12 @@ textarea::placeholder {
   .controls,
   .col.output {
     margin: 0 16px;
+  }
+  .col.controls {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
   }
   .presets {
     grid-template-columns: 1fr 1fr;
