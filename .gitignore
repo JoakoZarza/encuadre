@@ -1,0 +1,10 @@
+node_modules
+dist
+.impeccable/questions
+.impeccable/review
+*.local
+.impeccable
+PRODUCT.md
+DESIGN.md
+.claude
+*.tsbuildinfo
